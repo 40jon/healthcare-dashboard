@@ -1,23 +1,24 @@
 from flask import Flask, jsonify
-from flask_cors import CORS
+from flask_sqlalchemy import SQLAlchemy
 
 app = Flask(__name__)
-CORS(app)
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///healthcare.db'
+db = SQLAlchemy(app)
 
-@app.route('/api/patients', methods=['GET'])
+class Patient(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100))
+
+@app.route('/api/patients')
 def get_patients():
-    return jsonify([
-        {'id': 1, 'name': 'John Doe', 'condition': 'Stable'},
-        {'id': 2, 'name': 'Jane Smith', 'condition': 'Critical'}
-    ])
+    patients = Patient.query.all()
+    return jsonify([{'id': p.id, 'name': p.name} for p in patients])
 
-@app.route('/api/doctors', methods=['GET'])
+@app.route('/api/doctors')
 def get_doctors():
-    return jsonify([
-        {'id': 1, 'name': 'Dr. Smith', 'specialty': 'Cardiology'},
-        {'id': 2, 'name': 'Dr. Jones', 'specialty': 'Neurology'}
-    ])
+    return jsonify([{'id': 1, 'name': 'Dr. Smith'}])
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
-
+    with app.app_context():
+        db.create_all()
+    app.run(debug=True)
